@@ -1,0 +1,16 @@
+﻿insert into public.tournaments (name, status)
+values ('Torneio Rixto Experience', 'active')
+on conflict do nothing;
+
+with active_tournament as (
+  select id from public.tournaments where status = 'active' order by created_at asc limit 1
+)
+insert into public.groups (tournament_id, name)
+select active_tournament.id, group_name
+from active_tournament,
+unnest(array['Grupo A', 'Grupo B']) as group_name
+where not exists (
+  select 1
+  from public.groups g
+  where g.tournament_id = active_tournament.id and g.name = group_name
+);
