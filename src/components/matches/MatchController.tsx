@@ -86,6 +86,20 @@ export function MatchController({ match, teams, players, onUpdated, backHref }: 
     await patchMatch({ status: "live" });
   }
 
+  async function swapTeamsSides() {
+    if (!current.team_a_id || !current.team_b_id) {
+      setError("Não é possível trocar os lados sem os dois times definidos.");
+      return;
+    }
+
+    await patchMatch({
+      team_a_id: current.team_b_id,
+      team_b_id: current.team_a_id,
+      team_a_score: current.team_b_score,
+      team_b_score: current.team_a_score,
+    });
+  }
+
   async function finishMatch() {
     const male = matchPlayers.find((player) => player.id === bestMaleId) ?? null;
     const female = matchPlayers.find((player) => player.id === bestFemaleId) ?? null;
@@ -141,9 +155,31 @@ export function MatchController({ match, teams, players, onUpdated, backHref }: 
         <Badge status={current.status} />
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <ScoreControl label={teamA?.name ?? "Time A"} score={current.team_a_score} onIncrement={() => adjustScore("a", 1)} onDecrement={() => adjustScore("a", -1)} />
-        <ScoreControl label={teamB?.name ?? "Time B"} score={current.team_b_score} onIncrement={() => adjustScore("b", 1)} onDecrement={() => adjustScore("b", -1)} />
+      <div className="flex">
+        <Button
+          variant="secondary"
+          onClick={swapTeamsSides}
+          disabled={loading || current.status === "finished" || current.status === "cancelled"}
+        >
+          Trocar lado dos times
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <ScoreControl
+          sideLabel="Lado esquerdo"
+          label={teamA?.name ?? "Time A"}
+          score={current.team_a_score}
+          onIncrement={() => adjustScore("a", 1)}
+          onDecrement={() => adjustScore("a", -1)}
+        />
+        <ScoreControl
+          sideLabel="Lado direito"
+          label={teamB?.name ?? "Time B"}
+          score={current.team_b_score}
+          onIncrement={() => adjustScore("b", 1)}
+          onDecrement={() => adjustScore("b", -1)}
+        />
       </div>
 
       <div className="grid gap-2 sm:grid-cols-4">

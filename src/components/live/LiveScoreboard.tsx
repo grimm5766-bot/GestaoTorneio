@@ -24,11 +24,17 @@ export function LiveScoreboard({ court, match, teams }: { court: number; match: 
         <p className="text-sm font-semibold text-brand-blue dark:text-zinc-300">Quadra {court}</p>
         <Badge status={match.status} />
       </div>
-      <div className="grid grid-cols-[1fr_auto] items-center gap-3 text-2xl font-bold text-brand-black dark:text-white">
-        <p className={aLeading ? "text-brand-red" : ""}>{teamA?.name ?? "Time A"}</p>
-        <p>{match.team_a_score}</p>
-        <p className={bLeading ? "text-brand-red" : ""}>{teamB?.name ?? "Time B"}</p>
-        <p>{match.team_b_score}</p>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="rounded-lg border border-brand-blue/15 p-3 dark:border-white/10">
+          <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-300">Lado esquerdo</p>
+          <p className={`mt-1 text-2xl font-bold ${aLeading ? "text-brand-red" : "text-brand-black dark:text-white"}`}>{teamA?.name ?? "Time A"}</p>
+          <p className="mt-1 text-4xl font-black text-brand-black dark:text-white">{match.team_a_score}</p>
+        </div>
+        <div className="rounded-lg border border-brand-blue/15 p-3 dark:border-white/10">
+          <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-300">Lado direito</p>
+          <p className={`mt-1 text-2xl font-bold ${bLeading ? "text-brand-red" : "text-brand-black dark:text-white"}`}>{teamB?.name ?? "Time B"}</p>
+          <p className="mt-1 text-4xl font-black text-brand-black dark:text-white">{match.team_b_score}</p>
+        </div>
       </div>
     </Card>
   );
