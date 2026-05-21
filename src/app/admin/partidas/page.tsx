@@ -103,6 +103,26 @@ export default function AdminMatchesPage() {
     return teams.filter((team) => team.group_id === form.groupId);
   }, [teams, form.stage, form.groupId]);
 
+  const nextOrderForContext = useMemo(() => {
+    if (form.stage === "group") {
+      if (!form.groupId) return "";
+
+      const groupMatches = matches.filter((match) => match.stage === "group" && match.group_id === form.groupId);
+      const maxOrder = groupMatches.reduce((max, match) => Math.max(max, match.scheduled_order ?? 0), 0);
+      return String(maxOrder + 1);
+    }
+
+    const court = Number(form.court) as 1 | 2;
+    const courtMatches = matches.filter((match) => match.court === court);
+    const maxOrder = courtMatches.reduce((max, match) => Math.max(max, match.scheduled_order ?? 0), 0);
+    return String(maxOrder + 1);
+  }, [matches, form.court, form.stage, form.groupId]);
+
+  useEffect(() => {
+    if (editingMatchId) return;
+    setForm((prev) => ({ ...prev, scheduledOrder: nextOrderForContext }));
+  }, [nextOrderForContext, editingMatchId]);
+
   function updateForm<K extends keyof MatchForm>(key: K, value: MatchForm[K]) {
     setForm((prev) => {
       const next = { ...prev, [key]: value };
@@ -270,8 +290,21 @@ export default function AdminMatchesPage() {
           </label>
 
           <label className="space-y-1">
-            <span className="text-sm font-medium">Ordem da partida</span>
-            <Input type="number" min={1} value={form.scheduledOrder} onChange={(event) => updateForm("scheduledOrder", event.target.value)} />
+            <span className="text-sm font-medium">Ordem da partida na quadra {editingMatchId ? "" : "(automática)"}</span>
+            <Input
+              type="number"
+              min={1}
+              value={form.scheduledOrder}
+              readOnly={!editingMatchId}
+              onChange={(event) => updateForm("scheduledOrder", event.target.value)}
+            />
+            <p className="text-xs text-zinc-500 dark:text-zinc-300">
+              {editingMatchId
+                ? "Ao editar, você pode ajustar manualmente a ordem na quadra."
+                : form.stage === "group"
+                  ? "Definida automaticamente conforme a sequência do grupo selecionado."
+                  : "Definida automaticamente conforme a sequência de partidas da quadra selecionada."}
+            </p>
           </label>
 
           <label className="space-y-1">

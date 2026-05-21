@@ -19,7 +19,9 @@ export function MatchCard({ match, teams, href }: { match: MatchRow; teams: Team
       <p className="text-base font-bold">
         {teamA?.name ?? "Time A"} {match.team_a_score} x {match.team_b_score} {teamB?.name ?? "Time B"}
       </p>
-      <p className="text-xs text-zinc-600 dark:text-zinc-300">Quadra {match.court} • Criada em {formatDateTime(match.created_at)}</p>
+      <p className="text-xs text-zinc-600 dark:text-zinc-300">
+        Quadra {match.court} • Ordem {match.scheduled_order ?? "-"} • Criada em {formatDateTime(match.created_at)}
+      </p>
     </Card>
   );
 

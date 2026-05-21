@@ -10,7 +10,20 @@ import { createClient } from "@/lib/supabase/client";
 import { buildHighlights } from "@/lib/highlights";
 import { calculateStandings, getSemifinalsPrediction } from "@/lib/standings";
 import { getActiveTournamentId } from "@/lib/supabase/queries";
+import { stageLabel } from "@/lib/utils";
 import type { GroupRow, MatchRow, PlayerRow, TeamRow } from "@/types/database";
+
+function getScheduledQueueByCourt(matches: MatchRow[], court: 1 | 2) {
+  return matches
+    .filter((match) => match.court === court && match.status === "scheduled")
+    .sort((a, b) => {
+      const aOrder = a.scheduled_order ?? Number.MAX_SAFE_INTEGER;
+      const bOrder = b.scheduled_order ?? Number.MAX_SAFE_INTEGER;
+      if (aOrder !== bOrder) return aOrder - bOrder;
+      return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+    })
+    .slice(0, 2);
+}
 
 export default function LivePage() {
   const supabase = useMemo(() => createClient(), []);
@@ -74,6 +87,8 @@ export default function LivePage() {
 
   const court1Live = matches.find((match) => match.court === 1 && (match.status === "live" || match.status === "paused")) ?? null;
   const court2Live = matches.find((match) => match.court === 2 && (match.status === "live" || match.status === "paused")) ?? null;
+  const court1Queue = getScheduledQueueByCourt(matches, 1);
+  const court2Queue = getScheduledQueueByCourt(matches, 2);
 
   const standings = calculateStandings(groups, teams, matches);
   const semifinals = getSemifinalsPrediction(groups, standings);
@@ -91,10 +106,46 @@ export default function LivePage() {
           <LiveScoreboard court={2} match={court2Live} teams={teams} />
         </section>
 
-        <section className="grid gap-4 xl:grid-cols-2">
+        <section className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
           {groups.map((group) => (
             <GroupStandingsTable key={group.id} title={group.name} standings={standings.get(group.id) ?? []} />
           ))}
+          {[{ court: 1 as const, queue: court1Queue }, { court: 2 as const, queue: court2Queue }].map(({ court, queue }) => {
+            const nextMatch = queue[0] ?? null;
+            const laterMatch = queue[1] ?? null;
+            const nextTeamA = teams.find((team) => team.id === nextMatch?.team_a_id);
+            const nextTeamB = teams.find((team) => team.id === nextMatch?.team_b_id);
+            const laterTeamA = teams.find((team) => team.id === laterMatch?.team_a_id);
+            const laterTeamB = teams.find((team) => team.id === laterMatch?.team_b_id);
+
+            return (
+              <Card key={court} className="h-full !bg-white !text-brand-black dark:!bg-white dark:!text-brand-black">
+                <h2 className="text-xl font-bold text-brand-blue">Próximas partidas - Quadra {court}</h2>
+                {nextMatch ? (
+                  <div className="mt-3 space-y-2 text-base">
+                    <p className="text-sm font-bold uppercase tracking-wide text-zinc-600">Próximo</p>
+                    <p className="text-lg font-semibold text-brand-black">
+                      {nextTeamA?.name ?? "Time A"} x {nextTeamB?.name ?? "Time B"}
+                    </p>
+                    <p>{stageLabel(nextMatch.stage)}</p>
+
+                    {laterMatch ? (
+                      <>
+                        <hr className="my-2 border-brand-blue/10" />
+                        <p className="text-sm font-bold uppercase tracking-wide text-zinc-600">Depois</p>
+                        <p className="text-lg font-semibold text-brand-black">
+                          {laterTeamA?.name ?? "Time A"} x {laterTeamB?.name ?? "Time B"}
+                        </p>
+                        <p>{stageLabel(laterMatch.stage)}</p>
+                      </>
+                    ) : null}
+                  </div>
+                ) : (
+                  <p className="mt-3 text-sm text-brand-black">Nenhuma partida agendada nesta quadra.</p>
+                )}
+              </Card>
+            );
+          })}
         </section>
 
         <section className="grid gap-4 xl:grid-cols-2">
