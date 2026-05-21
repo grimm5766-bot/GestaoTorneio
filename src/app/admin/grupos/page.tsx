@@ -17,10 +17,12 @@ export default function AdminGroupsPage() {
   const supabase = useMemo(() => createClient(), []);
 
   const [loading, setLoading] = useState(true);
+  const [drawing, setDrawing] = useState(false);
   const [groups, setGroups] = useState<GroupRow[]>([]);
   const [teams, setTeams] = useState<TeamRow[]>([]);
   const [matches, setMatches] = useState<MatchRow[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
 
   async function loadData() {
     setLoading(true);
@@ -50,6 +52,7 @@ export default function AdminGroupsPage() {
   }, []);
 
   async function moveTeam(teamId: string, groupId: string) {
+    setSuccess(null);
     const { error: updateError } = await supabase
       .from("teams")
       .update({ group_id: groupId || null })
@@ -63,6 +66,52 @@ export default function AdminGroupsPage() {
     await loadData();
   }
 
+  async function drawGroups() {
+    setError(null);
+    setSuccess(null);
+    setDrawing(true);
+
+    const ungroupedTeams = teams.filter((team) => !team.group_id);
+    if (ungroupedTeams.length !== 8) {
+      setError("Para sortear os grupos, é necessário ter exatamente 8 times sem grupo.");
+      setDrawing(false);
+      return;
+    }
+
+    const groupA = groups.find((group) => group.name.toLowerCase() === "grupo a");
+    const groupB = groups.find((group) => group.name.toLowerCase() === "grupo b");
+
+    if (!groupA || !groupB) {
+      setError("Grupos A e B não encontrados. Verifique os grupos cadastrados.");
+      setDrawing(false);
+      return;
+    }
+
+    // Fisher-Yates shuffle para distribuição aleatória justa.
+    const shuffled = [...ungroupedTeams];
+    for (let i = shuffled.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+
+    const updates = shuffled.map((team, index) => {
+      const groupId = index < 4 ? groupA.id : groupB.id;
+      return supabase.from("teams").update({ group_id: groupId }).eq("id", team.id);
+    });
+
+    const results = await Promise.all(updates);
+    const hasError = results.some((result) => result.error);
+    if (hasError) {
+      setError("Não foi possível concluir o sorteio dos grupos.");
+      setDrawing(false);
+      return;
+    }
+
+    setSuccess("Sorteio concluído: 4 times no Grupo A e 4 times no Grupo B.");
+    setDrawing(false);
+    await loadData();
+  }
+
   if (loading) return <LoadingState label="Carregando grupos..." />;
 
   const standings = calculateStandings(groups, teams, matches);
@@ -70,6 +119,7 @@ export default function AdminGroupsPage() {
   return (
     <div className="space-y-4">
       {error ? <p className="text-sm font-medium text-brand-red">{error}</p> : null}
+      {success ? <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">{success}</p> : null}
 
       <section className="grid gap-3 lg:grid-cols-2">
         {groups.map((group) => {
@@ -116,7 +166,12 @@ export default function AdminGroupsPage() {
       {groups.length === 0 ? <EmptyState title="Sem grupos" description="Crie Grupo A e Grupo B no Supabase seed inicial." /> : null}
 
       <Card>
-        <h2 className="text-base font-semibold text-brand-blue dark:text-brand-ice">Times sem grupo</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-semibold text-brand-blue dark:text-brand-ice">Times sem grupo</h2>
+          <Button onClick={drawGroups} disabled={drawing}>
+            {drawing ? "Sorteando..." : "Sortear grupos"}
+          </Button>
+        </div>
         <ul className="mt-2 space-y-2">
           {teams
             .filter((team) => !team.group_id)
