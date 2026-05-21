@@ -213,16 +213,22 @@ export function MatchController({ match, teams, players, onUpdated, backHref }: 
         <HighlightSelector label="Melhor mulher da partida" value={bestFemaleId} options={femaleOptions} onChange={setBestFemaleId} />
       </div>
 
-      {current.status === "finished" ? (
+      {backHref ? (
         <div className="flex flex-wrap gap-2">
-          {backHref ? (
-            <Link
-              href={backHref}
-              className="inline-flex h-11 items-center rounded-lg border border-brand-blue/25 px-4 text-sm font-semibold text-brand-blue hover:bg-brand-blue/10 dark:border-white/25 dark:text-brand-ice dark:hover:bg-white/10"
-            >
-              Voltar
-            </Link>
+          <Link
+            href={backHref}
+            className="inline-flex h-11 items-center rounded-lg border border-brand-blue/25 px-4 text-sm font-semibold text-brand-blue hover:bg-brand-blue/10 dark:border-white/25 dark:text-brand-ice dark:hover:bg-white/10"
+          >
+            Voltar
+          </Link>
+          {current.status === "finished" ? (
+            <Button variant="secondary" onClick={saveHighlightsOnly} disabled={loading}>
+              Salvar correção
+            </Button>
           ) : null}
+        </div>
+      ) : current.status === "finished" ? (
+        <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onClick={saveHighlightsOnly} disabled={loading}>
             Salvar correção
           </Button>
