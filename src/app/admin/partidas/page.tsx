@@ -385,7 +385,7 @@ export default function AdminMatchesPage() {
         <section className="space-y-3">
           {filteredMatches.map((match) => (
             <div key={match.id} className="space-y-2">
-              <MatchCard match={match} teams={teams} href={`/admin/partidas/${match.id}`} />
+              <MatchCard match={match} teams={teams} groups={groups} href={`/admin/partidas/${match.id}`} />
               <div className="flex flex-wrap gap-2">
                 <Button variant="ghost" className="h-9" onClick={() => startEdit(match)}>
                   Editar

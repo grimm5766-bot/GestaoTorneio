@@ -22,6 +22,14 @@ export function stageLabel(stage: string) {
   return labels[stage] ?? stage;
 }
 
+export function stageLabelWithGroup(stage: string, groupName?: string | null) {
+  const base = stageLabel(stage);
+  if (stage === "group" && groupName) {
+    return `${base} - ${groupName}`;
+  }
+  return base;
+}
+
 export function statusLabel(status: string) {
   const labels: Record<string, string> = {
     scheduled: "Agendada",

@@ -11,7 +11,7 @@ import { AppHeader } from "@/components/layout/AppHeader";
 import { Card } from "@/components/ui/Card";
 import { createClient } from "@/lib/supabase/client";
 import { getActiveTournamentId } from "@/lib/supabase/queries";
-import type { MatchRow, PlayerRow, TeamRow } from "@/types/database";
+import type { GroupRow, MatchRow, PlayerRow, TeamRow } from "@/types/database";
 
 export default function CourtPage() {
   const params = useParams<{ court: string }>();
@@ -19,6 +19,7 @@ export default function CourtPage() {
   const supabase = useMemo(() => createClient(), []);
 
   const [loading, setLoading] = useState(true);
+  const [groups, setGroups] = useState<GroupRow[]>([]);
   const [teams, setTeams] = useState<TeamRow[]>([]);
   const [players, setPlayers] = useState<PlayerRow[]>([]);
   const [matches, setMatches] = useState<MatchRow[]>([]);
@@ -29,7 +30,8 @@ export default function CourtPage() {
 
       const tournamentId = await getActiveTournamentId(supabase);
 
-      const [teamsRes, playersRes, matchesRes] = await Promise.all([
+      const [groupsRes, teamsRes, playersRes, matchesRes] = await Promise.all([
+        supabase.from("groups").select("*").eq("tournament_id", tournamentId).order("name"),
         supabase.from("teams").select("*").eq("tournament_id", tournamentId).order("name"),
         supabase.from("players").select("*").order("name"),
         supabase
@@ -41,6 +43,7 @@ export default function CourtPage() {
           .order("created_at", { ascending: true }),
       ]);
 
+      setGroups(groupsRes.data ?? []);
       setTeams(teamsRes.data ?? []);
       setPlayers(playersRes.data ?? []);
       setMatches(matchesRes.data ?? []);
@@ -98,7 +101,7 @@ export default function CourtPage() {
           <h2 className="text-lg font-bold text-brand-blue dark:text-brand-ice">Próximas partidas</h2>
           <div className="mt-2 space-y-2">
             {nextMatches.map((match) => (
-              <MatchCard key={match.id} match={match} teams={teams} />
+              <MatchCard key={match.id} match={match} teams={teams} groups={groups} />
             ))}
             {nextMatches.length === 0 ? <p className="text-sm">Sem partidas agendadas.</p> : null}
           </div>
@@ -108,7 +111,7 @@ export default function CourtPage() {
           <h2 className="text-lg font-bold text-brand-blue dark:text-brand-ice">Partidas finalizadas</h2>
           <div className="mt-2 space-y-2">
             {finishedMatches.map((match) => (
-              <MatchCard key={match.id} match={match} teams={teams} />
+              <MatchCard key={match.id} match={match} teams={teams} groups={groups} />
             ))}
             {finishedMatches.length === 0 ? <p className="text-sm">Sem partidas finalizadas.</p> : null}
           </div>

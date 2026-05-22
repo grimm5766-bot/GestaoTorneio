@@ -1,16 +1,18 @@
 ﻿"use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { LiveScoreboard } from "@/components/live/LiveScoreboard";
 import { GroupStandingsTable } from "@/components/standings/GroupStandingsTable";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
 import { createClient } from "@/lib/supabase/client";
 import { buildHighlights } from "@/lib/highlights";
 import { calculateStandings, getSemifinalsPrediction } from "@/lib/standings";
 import { getActiveTournamentId } from "@/lib/supabase/queries";
-import { stageLabel } from "@/lib/utils";
+import { stageLabelWithGroup } from "@/lib/utils";
 import type { GroupRow, MatchRow, PlayerRow, TeamRow } from "@/types/database";
 
 function getScheduledQueueByCourt(matches: MatchRow[], court: 1 | 2) {
@@ -33,6 +35,7 @@ export default function LivePage() {
   const [teams, setTeams] = useState<TeamRow[]>([]);
   const [players, setPlayers] = useState<PlayerRow[]>([]);
   const [matches, setMatches] = useState<MatchRow[]>([]);
+  const [showCourt2Manual, setShowCourt2Manual] = useState(false);
 
   const loadData = useCallback(
     async (silent = false) => {
@@ -89,6 +92,7 @@ export default function LivePage() {
   const court2Live = matches.find((match) => match.court === 2 && (match.status === "live" || match.status === "paused")) ?? null;
   const court1Queue = getScheduledQueueByCourt(matches, 1);
   const court2Queue = getScheduledQueueByCourt(matches, 2);
+  const showCourt2 = showCourt2Manual || Boolean(court2Live);
 
   const standings = calculateStandings(groups, teams, matches);
   const semifinals = getSemifinalsPrediction(groups, standings);
@@ -98,12 +102,33 @@ export default function LivePage() {
     <main className="min-h-screen bg-[#0b0f1e] px-4 py-4 text-brand-ice">
       <div className="mx-auto max-w-[1600px] space-y-4">
         <header className="rounded-xl border border-white/10 bg-[#11182f] p-4">
-          <h1 className="text-3xl font-black tracking-wide text-white">Rixto Gestor | Ao Vivo</h1>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-3xl font-black tracking-wide text-white">Rixto Gestor | Ao Vivo</h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  if (court2Live) return;
+                  setShowCourt2Manual((prev) => !prev);
+                }}
+                className="border-white/25 text-white hover:bg-white/10 hover:text-white"
+                title={court2Live ? "Quadra 2 está ao vivo e permanece visível." : undefined}
+              >
+                {court2Live ? "Quadra 2 ao vivo" : showCourt2 ? "Ocultar Quadra 2" : "Mostrar Quadra 2"}
+              </Button>
+              <Link
+                href="/partidas-publicas"
+                className="inline-flex h-11 items-center rounded-lg bg-white px-4 text-sm font-semibold text-brand-blue hover:bg-slate-200"
+              >
+                Ver todas as partidas
+              </Link>
+            </div>
+          </div>
         </header>
 
-        <section className="grid gap-4 xl:grid-cols-2">
+        <section className={`grid gap-4 ${showCourt2 ? "xl:grid-cols-2" : "xl:grid-cols-1"}`}>
           <LiveScoreboard court={1} match={court1Live} teams={teams} />
-          <LiveScoreboard court={2} match={court2Live} teams={teams} />
+          {showCourt2 ? <LiveScoreboard court={2} match={court2Live} teams={teams} /> : null}
         </section>
 
         <section className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
@@ -117,6 +142,8 @@ export default function LivePage() {
             const nextTeamB = teams.find((team) => team.id === nextMatch?.team_b_id);
             const laterTeamA = teams.find((team) => team.id === laterMatch?.team_a_id);
             const laterTeamB = teams.find((team) => team.id === laterMatch?.team_b_id);
+            const nextGroupName = groups.find((group) => group.id === nextMatch?.group_id)?.name ?? null;
+            const laterGroupName = groups.find((group) => group.id === laterMatch?.group_id)?.name ?? null;
 
             return (
               <Card key={court} className="h-full !bg-white !text-brand-black dark:!bg-white dark:!text-brand-black">
@@ -127,7 +154,7 @@ export default function LivePage() {
                     <p className="text-lg font-semibold text-brand-black">
                       {nextTeamA?.name ?? "Time A"} x {nextTeamB?.name ?? "Time B"}
                     </p>
-                    <p>{stageLabel(nextMatch.stage)}</p>
+                    <p>{stageLabelWithGroup(nextMatch.stage, nextGroupName)}</p>
 
                     {laterMatch ? (
                       <>
@@ -136,7 +163,7 @@ export default function LivePage() {
                         <p className="text-lg font-semibold text-brand-black">
                           {laterTeamA?.name ?? "Time A"} x {laterTeamB?.name ?? "Time B"}
                         </p>
-                        <p>{stageLabel(laterMatch.stage)}</p>
+                        <p>{stageLabelWithGroup(laterMatch.stage, laterGroupName)}</p>
                       </>
                     ) : null}
                   </div>
