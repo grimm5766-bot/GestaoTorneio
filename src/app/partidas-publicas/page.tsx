@@ -31,7 +31,6 @@ export default function PublicMatchesPage() {
           .from("matches")
           .select("*")
           .eq("tournament_id", tournamentId)
-          .order("court", { ascending: true })
           .order("scheduled_order", { ascending: true, nullsFirst: false })
           .order("created_at", { ascending: true }),
       ]);

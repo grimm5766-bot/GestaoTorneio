@@ -3,7 +3,7 @@
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   name text not null,
-  role text not null check (role in ('admin', 'court_1', 'court_2')),
+  role text not null check (role in ('admin', 'court_1')),
   created_at timestamptz default now()
 );
 
@@ -42,7 +42,7 @@ create table if not exists public.matches (
   tournament_id uuid not null references public.tournaments(id) on delete cascade,
   group_id uuid references public.groups(id) on delete set null,
   stage text not null check (stage in ('group', 'semifinal', 'final', 'third_place')),
-  court integer not null check (court in (1, 2)),
+  court integer not null check (court in (1)),
   team_a_id uuid references public.teams(id) on delete set null,
   team_b_id uuid references public.teams(id) on delete set null,
   team_a_score integer not null default 0 check (team_a_score >= 0),

@@ -38,7 +38,6 @@ export default function CourtPage() {
           .from("matches")
           .select("*")
           .eq("tournament_id", tournamentId)
-          .eq("court", court as 1 | 2)
           .order("scheduled_order", { ascending: true, nullsFirst: false })
           .order("created_at", { ascending: true }),
       ]);
@@ -53,7 +52,7 @@ export default function CourtPage() {
   );
 
   useEffect(() => {
-    if (![1, 2].includes(court)) return;
+    if (court !== 1) return;
 
     loadData();
 
@@ -69,7 +68,7 @@ export default function CourtPage() {
     };
   }, [court, loadData, supabase]);
 
-  if (![1, 2].includes(court)) return <EmptyState title="Quadra inválida" description="Use /quadra/1 ou /quadra/2." />;
+  if (court !== 1) return <EmptyState title="Quadra inválida" description="Use /quadra/1." />;
   if (loading) return <LoadingState label="Carregando quadra..." />;
 
   const liveMatch = matches.find((match) => match.status === "live" || match.status === "paused") ?? null;
@@ -79,10 +78,10 @@ export default function CourtPage() {
 
   return (
     <div className="min-h-screen pb-8">
-      <AppHeader subtitle={`Operação da Quadra ${court}`} />
+      <AppHeader subtitle="Operação da Quadra 1" />
       <main className="mx-auto w-full max-w-3xl space-y-4 px-3 py-4">
         <Card>
-          <h1 className="text-2xl font-bold text-brand-blue dark:text-brand-ice">Quadra {court}</h1>
+          <h1 className="text-2xl font-bold text-brand-blue dark:text-brand-ice">Quadra 1</h1>
         </Card>
 
         {selected ? (
@@ -90,7 +89,7 @@ export default function CourtPage() {
             match={selected}
             teams={teams}
             players={players}
-            backHref={`/quadra/${court}`}
+            backHref="/quadra/1"
             onUpdated={(updated) => setMatches((prev) => prev.map((match) => (match.id === updated.id ? updated : match)))}
           />
         ) : (

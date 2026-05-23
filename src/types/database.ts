@@ -13,19 +13,19 @@ export type Database = {
         Row: {
           id: string;
           name: string;
-          role: "admin" | "court_1" | "court_2";
+          role: "admin" | "court_1";
           created_at: string;
         };
         Insert: {
           id: string;
           name: string;
-          role: "admin" | "court_1" | "court_2";
+          role: "admin" | "court_1";
           created_at?: string;
         };
         Update: {
           id?: string;
           name?: string;
-          role?: "admin" | "court_1" | "court_2";
+          role?: "admin" | "court_1";
           created_at?: string;
         };
         Relationships: [];
@@ -126,7 +126,7 @@ export type Database = {
           tournament_id: string;
           group_id: string | null;
           stage: "group" | "semifinal" | "final" | "third_place";
-          court: 1 | 2;
+          court: 1;
           team_a_id: string | null;
           team_b_id: string | null;
           team_a_score: number;
@@ -145,7 +145,7 @@ export type Database = {
           tournament_id: string;
           group_id?: string | null;
           stage: "group" | "semifinal" | "final" | "third_place";
-          court: 1 | 2;
+          court: 1;
           team_a_id?: string | null;
           team_b_id?: string | null;
           team_a_score?: number;
@@ -164,7 +164,7 @@ export type Database = {
           tournament_id?: string;
           group_id?: string | null;
           stage?: "group" | "semifinal" | "final" | "third_place";
-          court?: 1 | 2;
+          court?: 1;
           team_a_id?: string | null;
           team_b_id?: string | null;
           team_a_score?: number;

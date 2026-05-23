@@ -1,7 +1,7 @@
 ﻿import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const protectedPrefixes = ["/admin", "/quadra/1", "/quadra/2"];
+const protectedPrefixes = ["/admin", "/quadra"];
 
 const fallbackUrl = "https://example.supabase.co";
 const fallbackKey = "public-anon-key-placeholder";
@@ -11,9 +11,8 @@ function isProtectedPath(pathname: string) {
 }
 
 function routeForRole(role?: string | null) {
-  if (role === "court_1") return "/quadra/1";
-  if (role === "court_2") return "/quadra/2";
-  return "/admin";
+  if (role === "admin") return "/admin";
+  return "/quadra/1";
 }
 
 export async function proxy(request: NextRequest) {
@@ -67,13 +66,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (pathname.startsWith("/quadra/1") && role === "court_2") {
-    const url = request.nextUrl.clone();
-    url.pathname = "/quadra/2";
-    return NextResponse.redirect(url);
-  }
-
-  if (pathname.startsWith("/quadra/2") && role === "court_1") {
+  if (pathname.startsWith("/quadra") && role !== "admin" && !pathname.startsWith("/quadra/1")) {
     const url = request.nextUrl.clone();
     url.pathname = "/quadra/1";
     return NextResponse.redirect(url);

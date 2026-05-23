@@ -39,7 +39,7 @@ export function MatchCard({
           lightCard ? "text-zinc-700" : "text-zinc-600 dark:text-zinc-300"
         )}
       >
-        Quadra {match.court} • Ordem {match.scheduled_order ?? "-"} • Criada em {formatDateTime(match.created_at)}
+        Ordem {match.scheduled_order ?? "-"} • Criada em {formatDateTime(match.created_at)}
       </p>
     </Card>
   );

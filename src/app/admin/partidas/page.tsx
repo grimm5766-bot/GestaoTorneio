@@ -20,7 +20,6 @@ type Stage = "group" | "semifinal" | "final" | "third_place";
 type MatchForm = {
   stage: Stage;
   groupId: string;
-  court: "1" | "2";
   teamAId: string;
   teamBId: string;
   scheduledOrder: string;
@@ -29,7 +28,6 @@ type MatchForm = {
 const initialForm: MatchForm = {
   stage: "group",
   groupId: "",
-  court: "1",
   teamAId: "",
   teamBId: "",
   scheduledOrder: "",
@@ -53,7 +51,6 @@ export default function AdminMatchesPage() {
 
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [groupFilter, setGroupFilter] = useState<string>("all");
-  const [courtFilter, setCourtFilter] = useState<string>("all");
 
   async function loadData() {
     setLoading(true);
@@ -92,10 +89,9 @@ export default function AdminMatchesPage() {
     return matches.filter((match) => {
       if (statusFilter !== "all" && match.status !== statusFilter) return false;
       if (groupFilter !== "all" && match.group_id !== groupFilter) return false;
-      if (courtFilter !== "all" && String(match.court) !== courtFilter) return false;
       return true;
     });
-  }, [matches, statusFilter, groupFilter, courtFilter]);
+  }, [matches, statusFilter, groupFilter]);
 
   const availableTeams = useMemo(() => {
     if (form.stage !== "group") return teams;
@@ -104,19 +100,9 @@ export default function AdminMatchesPage() {
   }, [teams, form.stage, form.groupId]);
 
   const nextOrderForContext = useMemo(() => {
-    if (form.stage === "group") {
-      if (!form.groupId) return "";
-
-      const groupMatches = matches.filter((match) => match.stage === "group" && match.group_id === form.groupId);
-      const maxOrder = groupMatches.reduce((max, match) => Math.max(max, match.scheduled_order ?? 0), 0);
-      return String(maxOrder + 1);
-    }
-
-    const court = Number(form.court) as 1 | 2;
-    const courtMatches = matches.filter((match) => match.court === court);
-    const maxOrder = courtMatches.reduce((max, match) => Math.max(max, match.scheduled_order ?? 0), 0);
+    const maxOrder = matches.reduce((max, match) => Math.max(max, match.scheduled_order ?? 0), 0);
     return String(maxOrder + 1);
-  }, [matches, form.court, form.stage, form.groupId]);
+  }, [matches]);
 
   useEffect(() => {
     if (editingMatchId) return;
@@ -156,7 +142,6 @@ export default function AdminMatchesPage() {
 
   function validateForm() {
     if (!form.stage) return "Etapa é obrigatória.";
-    if (!form.court) return "Quadra é obrigatória.";
     if (!form.teamAId || !form.teamBId) return "Selecione os dois times.";
     if (form.teamAId === form.teamBId) return "Time A e Time B não podem ser iguais.";
     if (form.stage === "group" && !form.groupId) return "Partida de grupo exige grupo.";
@@ -196,7 +181,7 @@ export default function AdminMatchesPage() {
       tournament_id: tournamentId,
       stage: form.stage,
       group_id: form.groupId || null,
-      court: Number(form.court) as 1 | 2,
+      court: 1 as const,
       team_a_id: form.teamAId,
       team_b_id: form.teamBId,
       scheduled_order: form.scheduledOrder ? Number(form.scheduledOrder) : null,
@@ -225,7 +210,6 @@ export default function AdminMatchesPage() {
     setForm({
       stage: match.stage,
       groupId: match.group_id ?? "",
-      court: String(match.court) as "1" | "2",
       teamAId: match.team_a_id ?? "",
       teamBId: match.team_b_id ?? "",
       scheduledOrder: match.scheduled_order ? String(match.scheduled_order) : "",
@@ -282,32 +266,6 @@ export default function AdminMatchesPage() {
           )}
 
           <label className="space-y-1">
-            <span className="text-sm font-medium">Quadra</span>
-            <Select required value={form.court} onChange={(event) => updateForm("court", event.target.value as "1" | "2")}>
-              <option value="1">Quadra 1</option>
-              <option value="2">Quadra 2</option>
-            </Select>
-          </label>
-
-          <label className="space-y-1">
-            <span className="text-sm font-medium">Ordem da partida na quadra {editingMatchId ? "" : "(automática)"}</span>
-            <Input
-              type="number"
-              min={1}
-              value={form.scheduledOrder}
-              readOnly={!editingMatchId}
-              onChange={(event) => updateForm("scheduledOrder", event.target.value)}
-            />
-            <p className="text-xs text-zinc-500 dark:text-zinc-300">
-              {editingMatchId
-                ? "Ao editar, você pode ajustar manualmente a ordem na quadra."
-                : form.stage === "group"
-                  ? "Definida automaticamente conforme a sequência do grupo selecionado."
-                  : "Definida automaticamente conforme a sequência de partidas da quadra selecionada."}
-            </p>
-          </label>
-
-          <label className="space-y-1">
             <span className="text-sm font-medium">Time A</span>
             <Select
               required
@@ -341,6 +299,22 @@ export default function AdminMatchesPage() {
             </Select>
           </label>
 
+          <label className="space-y-1 md:col-span-2">
+            <span className="text-sm font-medium">Ordem da partida {editingMatchId ? "" : "(automática)"}</span>
+            <Input
+              type="number"
+              min={1}
+              value={form.scheduledOrder}
+              readOnly={!editingMatchId}
+              onChange={(event) => updateForm("scheduledOrder", event.target.value)}
+            />
+            <p className="text-xs text-zinc-500 dark:text-zinc-300">
+              {editingMatchId
+                ? "Ao editar, você pode ajustar manualmente a ordem geral das partidas."
+                : "Definida automaticamente conforme a sequência geral das partidas."}
+            </p>
+          </label>
+
           {error ? <p className="text-sm font-medium text-brand-red md:col-span-2">{error}</p> : null}
           {warning ? <p className="text-sm font-medium text-amber-700 md:col-span-2 dark:text-amber-300">{warning}</p> : null}
 
@@ -355,7 +329,7 @@ export default function AdminMatchesPage() {
         </form>
       </Card>
 
-      <Card className="grid gap-3 sm:grid-cols-3">
+      <Card className="grid gap-3 sm:grid-cols-2">
         <Select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
           <option value="all">Todos os status</option>
           <option value="scheduled">Agendada</option>
@@ -371,11 +345,6 @@ export default function AdminMatchesPage() {
               {group.name}
             </option>
           ))}
-        </Select>
-        <Select value={courtFilter} onChange={(event) => setCourtFilter(event.target.value)}>
-          <option value="all">Todas as quadras</option>
-          <option value="1">Quadra 1</option>
-          <option value="2">Quadra 2</option>
         </Select>
       </Card>
 

@@ -35,7 +35,6 @@ Crie usuários em **Authentication > Users**:
 
 - admin@rixto.com (perfil `admin`)
 - quadra1@rixto.com (perfil `court_1`)
-- quadra2@rixto.com (perfil `court_2`)
 
 Depois, insira na tabela `profiles` com o mesmo `id` de `auth.users`:
 
@@ -43,8 +42,7 @@ Depois, insira na tabela `profiles` com o mesmo `id` de `auth.users`:
 insert into public.profiles (id, name, role)
 values
   ('<UUID_ADMIN>', 'Administrador', 'admin'),
-  ('<UUID_COURT_1>', 'Operador Quadra 1', 'court_1'),
-  ('<UUID_COURT_2>', 'Operador Quadra 2', 'court_2');
+  ('<UUID_COURT_1>', 'Operador Quadra 1', 'court_1');
 ```
 
 ## 4. Realtime

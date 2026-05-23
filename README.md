@@ -11,13 +11,13 @@ Sistema web para gestão de torneios esportivos com controle de placar ao vivo, 
 
 ## Funcionalidades principais
 
-- Login com usuários pré-criados (`admin`, `court_1`, `court_2`)
+- Login com usuários pré-criados (`admin`, `court_1`)
 - Dashboard administrativo
 - Cadastro e edição de times e jogadores
 - Gestão de grupos (A/B) com movimentação de times
 - Criação manual de partidas
 - Controle de placar em tempo real
-- Operação simplificada por quadra (`/quadra/1` e `/quadra/2`)
+- Operação simplificada por quadra (`/quadra/1`)
 - Tela pública ao vivo (`/ao-vivo`)
 - Classificação automática por grupo
 - Previsão de semifinais
@@ -35,7 +35,6 @@ Sistema web para gestão de torneios esportivos com controle de placar ao vivo, 
 - `/admin/classificacao`
 - `/admin/destaques`
 - `/quadra/1`
-- `/quadra/2`
 - `/ao-vivo`
 
 ## Como rodar localmente
