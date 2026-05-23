@@ -1,50 +1,36 @@
-Ôªø"use client";
+"use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import { createClient } from "@/lib/supabase/client";
-import { canFinishMatch, getMatchWinner, validateHighlightSelection } from "@/lib/matches";
-import type { MatchRow, PlayerRow, TeamRow } from "@/types/database";
+import { canFinishMatch, getMatchWinner } from "@/lib/matches";
+import type { MatchRow, TeamRow } from "@/types/database";
 
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { HighlightSelector } from "@/components/matches/HighlightSelector";
 import { ScoreControl } from "@/components/matches/ScoreControl";
 import { Badge } from "@/components/ui/Badge";
 
 type MatchControllerProps = {
   match: MatchRow;
   teams: TeamRow[];
-  players: PlayerRow[];
   onUpdated?: (match: MatchRow) => void;
   backHref?: string;
 };
 
-export function MatchController({ match, teams, players, onUpdated, backHref }: MatchControllerProps) {
+export function MatchController({ match, teams, onUpdated, backHref }: MatchControllerProps) {
   const [current, setCurrent] = useState(match);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [bestMaleId, setBestMaleId] = useState(match.best_male_player_id ?? "");
-  const [bestFemaleId, setBestFemaleId] = useState(match.best_female_player_id ?? "");
 
   useEffect(() => {
     setCurrent(match);
-    setBestMaleId(match.best_male_player_id ?? "");
-    setBestFemaleId(match.best_female_player_id ?? "");
   }, [match]);
 
   const supabase = createClient();
   const teamA = teams.find((team) => team.id === current.team_a_id);
   const teamB = teams.find((team) => team.id === current.team_b_id);
-
-  const matchPlayers = useMemo(() => {
-    const ids = [current.team_a_id, current.team_b_id].filter(Boolean);
-    return players.filter((player) => ids.includes(player.team_id));
-  }, [players, current.team_a_id, current.team_b_id]);
-
-  const maleOptions = matchPlayers.filter((player) => player.gender === "male");
-  const femaleOptions = matchPlayers.filter((player) => player.gender === "female");
 
   async function patchMatch(partial: Partial<MatchRow>) {
     setLoading(true);
@@ -60,7 +46,7 @@ export function MatchController({ match, teams, players, onUpdated, backHref }: 
     setLoading(false);
 
     if (updateError || !data) {
-      setError("N√£o foi poss√≠vel atualizar a partida.");
+      setError("N„o foi possÌvel atualizar a partida.");
       return;
     }
 
@@ -88,7 +74,7 @@ export function MatchController({ match, teams, players, onUpdated, backHref }: 
 
   async function swapTeamsSides() {
     if (!current.team_a_id || !current.team_b_id) {
-      setError("N√£o √© poss√≠vel trocar os lados sem os dois times definidos.");
+      setError("N„o È possÌvel trocar os lados sem os dois times definidos.");
       return;
     }
 
@@ -101,22 +87,8 @@ export function MatchController({ match, teams, players, onUpdated, backHref }: 
   }
 
   async function finishMatch() {
-    const male = matchPlayers.find((player) => player.id === bestMaleId) ?? null;
-    const female = matchPlayers.find((player) => player.id === bestFemaleId) ?? null;
-
     if (!canFinishMatch(current)) {
-      setError("N√£o √© poss√≠vel finalizar com empate ou sem times definidos.");
-      return;
-    }
-
-    if (!male || !female) {
-      setError("Selecione melhor homem e melhor mulher antes de finalizar.");
-      return;
-    }
-
-    const highlightError = validateHighlightSelection(current, male, female);
-    if (highlightError) {
-      setError(highlightError);
+      setError("N„o È possÌvel finalizar com empate ou sem times definidos.");
       return;
     }
 
@@ -125,24 +97,9 @@ export function MatchController({ match, teams, players, onUpdated, backHref }: 
     await patchMatch({
       status: "finished",
       winner_team_id: winner,
-      best_male_player_id: male.id,
-      best_female_player_id: female.id,
+      best_male_player_id: null,
+      best_female_player_id: null,
       finished_at: new Date().toISOString(),
-    });
-  }
-
-  async function saveHighlightsOnly() {
-    const male = matchPlayers.find((player) => player.id === bestMaleId) ?? null;
-    const female = matchPlayers.find((player) => player.id === bestFemaleId) ?? null;
-    const highlightError = validateHighlightSelection(current, male, female);
-    if (highlightError) {
-      setError(highlightError);
-      return;
-    }
-
-    await patchMatch({
-      best_male_player_id: male?.id ?? null,
-      best_female_player_id: female?.id ?? null,
     });
   }
 
@@ -208,11 +165,6 @@ export function MatchController({ match, teams, players, onUpdated, backHref }: 
         ) : null}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <HighlightSelector label="Melhor homem da partida" value={bestMaleId} options={maleOptions} onChange={setBestMaleId} />
-        <HighlightSelector label="Melhor mulher da partida" value={bestFemaleId} options={femaleOptions} onChange={setBestFemaleId} />
-      </div>
-
       {backHref ? (
         <div className="flex flex-wrap gap-2">
           <Link
@@ -221,17 +173,6 @@ export function MatchController({ match, teams, players, onUpdated, backHref }: 
           >
             Voltar
           </Link>
-          {current.status === "finished" ? (
-            <Button variant="secondary" onClick={saveHighlightsOnly} disabled={loading}>
-              Salvar corre√ß√£o
-            </Button>
-          ) : null}
-        </div>
-      ) : current.status === "finished" ? (
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" onClick={saveHighlightsOnly} disabled={loading}>
-            Salvar corre√ß√£o
-          </Button>
         </div>
       ) : null}
 

@@ -11,7 +11,7 @@ import { AppHeader } from "@/components/layout/AppHeader";
 import { Card } from "@/components/ui/Card";
 import { createClient } from "@/lib/supabase/client";
 import { getActiveTournamentId } from "@/lib/supabase/queries";
-import type { GroupRow, MatchRow, PlayerRow, TeamRow } from "@/types/database";
+import type { GroupRow, MatchRow, TeamRow } from "@/types/database";
 
 export default function CourtPage() {
   const params = useParams<{ court: string }>();
@@ -21,7 +21,6 @@ export default function CourtPage() {
   const [loading, setLoading] = useState(true);
   const [groups, setGroups] = useState<GroupRow[]>([]);
   const [teams, setTeams] = useState<TeamRow[]>([]);
-  const [players, setPlayers] = useState<PlayerRow[]>([]);
   const [matches, setMatches] = useState<MatchRow[]>([]);
 
   const loadData = useCallback(
@@ -30,10 +29,9 @@ export default function CourtPage() {
 
       const tournamentId = await getActiveTournamentId(supabase);
 
-      const [groupsRes, teamsRes, playersRes, matchesRes] = await Promise.all([
+      const [groupsRes, teamsRes, matchesRes] = await Promise.all([
         supabase.from("groups").select("*").eq("tournament_id", tournamentId).order("name"),
         supabase.from("teams").select("*").eq("tournament_id", tournamentId).order("name"),
-        supabase.from("players").select("*").order("name"),
         supabase
           .from("matches")
           .select("*")
@@ -44,7 +42,6 @@ export default function CourtPage() {
 
       setGroups(groupsRes.data ?? []);
       setTeams(teamsRes.data ?? []);
-      setPlayers(playersRes.data ?? []);
       setMatches(matchesRes.data ?? []);
       if (!silent) setLoading(false);
     },
@@ -88,7 +85,6 @@ export default function CourtPage() {
           <MatchController
             match={selected}
             teams={teams}
-            players={players}
             backHref="/quadra/1"
             onUpdated={(updated) => setMatches((prev) => prev.map((match) => (match.id === updated.id ? updated : match)))}
           />
