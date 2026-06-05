@@ -18,3 +18,19 @@ where not exists (
   from public.groups g
   where g.tournament_id = active_tournament.id and g.name = group_name
 );
+
+insert into public.profiles (id, name, role)
+select users.id, 'Rixto Digital', 'admin'
+from auth.users
+where users.email = 'rixtodigital@gmail.com'
+on conflict (id) do update
+set name = excluded.name,
+    role = excluded.role;
+
+insert into public.profiles (id, name, role)
+select users.id, 'Quadra 1', 'court_1'
+from auth.users
+where users.email = 'aularafael0708@gmail.com'
+on conflict (id) do update
+set name = excluded.name,
+    role = excluded.role;

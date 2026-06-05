@@ -93,6 +93,12 @@ export function MatchController({ match, teams, onUpdated, backHref }: MatchCont
     }
 
     const winner = getMatchWinner(current);
+    const winnerName = winner === teamA?.id ? teamA.name : teamB?.name ?? "time vencedor";
+    const confirmed = window.confirm(`Finalizar a partida? O vencedor será ${winnerName}.`);
+
+    if (!confirmed) {
+      return;
+    }
 
     await patchMatch({
       status: "finished",
