@@ -46,7 +46,7 @@ export function MatchController({ match, teams, onUpdated, backHref }: MatchCont
     setLoading(false);
 
     if (updateError || !data) {
-      setError("Não foi possível atualizar a partida.");
+      setError("NÃ£o foi possÃ­vel atualizar a partida.");
       return;
     }
 
@@ -74,7 +74,7 @@ export function MatchController({ match, teams, onUpdated, backHref }: MatchCont
 
   async function swapTeamsSides() {
     if (!current.team_a_id || !current.team_b_id) {
-      setError("Não é possível trocar os lados sem os dois times definidos.");
+      setError("NÃ£o Ã© possÃ­vel trocar os lados sem os dois times definidos.");
       return;
     }
 
@@ -88,7 +88,7 @@ export function MatchController({ match, teams, onUpdated, backHref }: MatchCont
 
   async function finishMatch() {
     if (!canFinishMatch(current)) {
-      setError("Não é possível finalizar com empate ou sem times definidos.");
+      setError("NÃ£o Ã© possÃ­vel finalizar com empate ou sem times definidos.");
       return;
     }
 
