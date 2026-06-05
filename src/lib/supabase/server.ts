@@ -3,12 +3,13 @@ import { cookies } from "next/headers";
 
 import type { Database } from "@/types/database";
 
-const fallbackUrl = "https://example.supabase.co";
-const fallbackKey = "public-anon-key-placeholder";
-
 export async function createClient() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || fallbackUrl;
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || fallbackKey;
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!supabaseUrl || !supabaseAnonKey) {
+    throw new Error("Supabase environment variables are not configured.");
+  }
 
   const cookieStore = await cookies();
 

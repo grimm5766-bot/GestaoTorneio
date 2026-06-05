@@ -1,6 +1,10 @@
-﻿insert into public.tournaments (name, status)
-values ('Torneio Rixto Experience', 'active')
-on conflict do nothing;
+insert into public.tournaments (name, status)
+select 'Torneio Rixto Experience', 'active'
+where not exists (
+  select 1
+  from public.tournaments
+  where status = 'active'
+);
 
 with active_tournament as (
   select id from public.tournaments where status = 'active' order by created_at asc limit 1

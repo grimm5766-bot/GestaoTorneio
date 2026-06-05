@@ -5,6 +5,25 @@ alter table public.teams enable row level security;
 alter table public.players enable row level security;
 alter table public.matches enable row level security;
 
+do $$
+declare
+  policy_record record;
+begin
+  for policy_record in
+    select schemaname, tablename, policyname
+    from pg_policies
+    where schemaname = 'public'
+      and tablename in ('profiles', 'tournaments', 'groups', 'teams', 'players', 'matches')
+  loop
+    execute format(
+      'drop policy if exists %I on %I.%I',
+      policy_record.policyname,
+      policy_record.schemaname,
+      policy_record.tablename
+    );
+  end loop;
+end $$;
+
 -- Profiles: authenticated users can read all profiles, update only their own profile.
 drop policy if exists "profiles_select_authenticated" on public.profiles;
 create policy "profiles_select_authenticated"

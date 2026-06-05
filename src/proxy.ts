@@ -3,9 +3,6 @@ import { NextResponse, type NextRequest } from "next/server";
 
 const protectedPrefixes = ["/admin", "/quadra"];
 
-const fallbackUrl = "https://example.supabase.co";
-const fallbackKey = "public-anon-key-placeholder";
-
 function isProtectedPath(pathname: string) {
   return protectedPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
@@ -17,10 +14,16 @@ function routeForRole(role?: string | null) {
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!supabaseUrl || !supabaseAnonKey) {
+    return response;
+  }
 
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL || fallbackUrl,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || fallbackKey,
+    supabaseUrl,
+    supabaseAnonKey,
     {
       cookies: {
         getAll() {
