@@ -8,11 +8,10 @@ import { GroupStandingsTable } from "@/components/standings/GroupStandingsTable"
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Card } from "@/components/ui/Card";
 import { createClient } from "@/lib/supabase/client";
-import { buildHighlights } from "@/lib/highlights";
 import { calculateStandings, getSemifinalsPrediction } from "@/lib/standings";
 import { getActiveTournamentId } from "@/lib/supabase/queries";
 import { stageLabelWithGroup } from "@/lib/utils";
-import type { GroupRow, MatchRow, PlayerRow, TeamRow } from "@/types/database";
+import type { GroupRow, MatchRow, TeamRow } from "@/types/database";
 
 function getScheduledQueue(matches: MatchRow[]) {
   return matches
@@ -32,7 +31,6 @@ export default function LivePage() {
   const [loading, setLoading] = useState(true);
   const [groups, setGroups] = useState<GroupRow[]>([]);
   const [teams, setTeams] = useState<TeamRow[]>([]);
-  const [players, setPlayers] = useState<PlayerRow[]>([]);
   const [matches, setMatches] = useState<MatchRow[]>([]);
 
   const loadData = useCallback(
@@ -41,10 +39,9 @@ export default function LivePage() {
 
       const tournamentId = await getActiveTournamentId(supabase);
 
-      const [groupsRes, teamsRes, playersRes, matchesRes] = await Promise.all([
+      const [groupsRes, teamsRes, matchesRes] = await Promise.all([
         supabase.from("groups").select("*").eq("tournament_id", tournamentId).order("name"),
         supabase.from("teams").select("*").eq("tournament_id", tournamentId).order("name"),
-        supabase.from("players").select("*").order("name"),
         supabase
           .from("matches")
           .select("*")
@@ -55,7 +52,6 @@ export default function LivePage() {
 
       setGroups(groupsRes.data ?? []);
       setTeams(teamsRes.data ?? []);
-      setPlayers(playersRes.data ?? []);
       setMatches(matchesRes.data ?? []);
 
       if (!silent) setLoading(false);
@@ -72,9 +68,6 @@ export default function LivePage() {
         loadData(true);
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "teams" }, () => {
-        loadData(true);
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "players" }, () => {
         loadData(true);
       })
       .subscribe();
@@ -99,7 +92,6 @@ export default function LivePage() {
 
   const standings = calculateStandings(groups, teams, matches);
   const semifinals = getSemifinalsPrediction(groups, standings);
-  const highlights = buildHighlights(matches, teams, players);
 
   return (
     <main className="min-h-screen bg-[#0b0f1e] px-4 py-4 text-brand-ice">
@@ -149,44 +141,12 @@ export default function LivePage() {
           </Card>
         </section>
 
-        <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <section className="grid gap-4 lg:grid-cols-3">
           {groups.slice(0, 2).map((group) => (
             <GroupStandingsTable key={group.id} title={group.name} standings={standings.get(group.id) ?? []} />
           ))}
 
-          <Card className="h-full !bg-white !text-brand-black dark:!bg-white dark:!text-brand-black">
-            <h2 className="text-xl font-bold text-brand-blue">Melhor jogador</h2>
-            <ul className="mt-3 space-y-1 text-sm">
-              {highlights.maleRanking.slice(0, 8).map((row) => (
-                <li key={row.playerId} className="flex items-center justify-between gap-2">
-                  <span>
-                    {row.playerName} - {row.teamName}
-                  </span>
-                  <strong>{row.awards}</strong>
-                </li>
-              ))}
-              {highlights.maleRanking.length === 0 ? <li>Sem dados.</li> : null}
-            </ul>
-          </Card>
-
-          <Card className="h-full !bg-white !text-brand-black dark:!bg-white dark:!text-brand-black">
-            <h2 className="text-xl font-bold text-brand-blue">Melhor jogadora</h2>
-            <ul className="mt-3 space-y-1 text-sm">
-              {highlights.femaleRanking.slice(0, 8).map((row) => (
-                <li key={row.playerId} className="flex items-center justify-between gap-2">
-                  <span>
-                    {row.playerName} - {row.teamName}
-                  </span>
-                  <strong>{row.awards}</strong>
-                </li>
-              ))}
-              {highlights.femaleRanking.length === 0 ? <li>Sem dados.</li> : null}
-            </ul>
-          </Card>
-        </section>
-
-        <section className="flex justify-center">
-          <Card className="w-full max-w-[420px] text-center !bg-white !text-brand-black dark:!bg-white dark:!text-brand-black">
+          <Card className="h-full text-center !bg-white !text-brand-black dark:!bg-white dark:!text-brand-black">
             <h2 className="text-xl font-bold text-brand-blue">Semifinais</h2>
             <p className="mt-4 text-lg">Semifinal 1: {semifinals.semi1}</p>
             <p className="mt-2 text-lg">Semifinal 2: {semifinals.semi2}</p>
