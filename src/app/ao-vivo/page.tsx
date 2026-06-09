@@ -70,7 +70,14 @@ export default function LivePage() {
       .on("postgres_changes", { event: "*", schema: "public", table: "teams" }, () => {
         loadData(true);
       })
-      .subscribe();
+      .on("postgres_changes", { event: "*", schema: "public", table: "groups" }, () => {
+        loadData(true);
+      })
+      .subscribe((status, error) => {
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          console.error("Erro ao conectar Realtime da tela ao vivo:", error);
+        }
+      });
 
     return () => {
       supabase.removeChannel(channel);
